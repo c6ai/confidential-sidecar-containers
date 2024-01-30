@@ -87,17 +87,22 @@ const uvmSecurityCtxDirDefault = "/opt/confidential-containers/share/kata-contai
 // Matching PR https://github.com/microsoft/hcsshim/pull/1708
 
 func GetUvmSecurityCtxDir() (string, error) {
-	securityContextDir := "" // os.Getenv("UVM_SECURITY_CONTEXT_DIR")
-	files, err := os.ReadDir("/")
-	if err != nil {
-		return "", err
-	}
-	for _, file := range files {
-		if strings.Contains(file.Name(), "security-context-") {
-			securityContextDir = filepath.Join("/", file.Name())
-			break
+	securityContextDir := os.Getenv("UVM_SECURITY_CONTEXT_DIR")
+	// no UVM_SECURITY_CONTEXT_DIR set, so iterate through the root directory
+	if securityContextDir == "" {
+		files, err := os.ReadDir("/")
+		if err != nil {
+			return "", err
+		}
+		for _, file := range files {
+			if strings.Contains(file.Name(), "security-context-") {
+				// found the security context dir
+				securityContextDir = filepath.Join("/", file.Name())
+				break
+			}
 		}
 	}
+	// security context dir not found in root, must be running in AKS
 	if securityContextDir == "" {
 		logrus.Debugf("Running in Confidential AKS. Using system default security context directory: %q", uvmSecurityCtxDirDefault)
 		securityContextDir = uvmSecurityCtxDirDefault
