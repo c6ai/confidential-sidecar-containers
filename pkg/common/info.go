@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
@@ -80,18 +81,28 @@ const uvmSecurityCtxDirDefault = "/opt/confidential-containers/share/kata-contai
 // This code detects which method is being used and calls the appropriate
 // function to get the UVM information.
 
-// The environment variable scheme will go away by "General Availability"
+// The environment variable scheme will go away by "General Availability" -- SHOULD WE REMOVE THIS CODE NOW?
 // but we handle both to decouple this code and the hcsshim/gcs code.
 
 // Matching PR https://github.com/microsoft/hcsshim/pull/1708
 
 func GetUvmSecurityCtxDir() (string, error) {
-	securityContextDir := os.Getenv("UVM_SECURITY_CONTEXT_DIR")
+	securityContextDir := "" // os.Getenv("UVM_SECURITY_CONTEXT_DIR")
+	files, err := os.ReadDir("/")
+	if err != nil {
+		return "", err
+	}
+	for _, file := range files {
+		if strings.Contains(file.Name(), "security-context-") {
+			securityContextDir = filepath.Join("/", file.Name())
+			break
+		}
+	}
 	if securityContextDir == "" {
-		logrus.Debugf("UVM_SECURITY_CONTEXT_DIR not set.  Using system default %q", uvmSecurityCtxDirDefault)
+		logrus.Debugf("Running in Confidential AKS. Using system default security context directory: %q", uvmSecurityCtxDirDefault)
 		securityContextDir = uvmSecurityCtxDirDefault
 	} else {
-		logrus.Infof("UVM_SECURITY_CONTEXT_DIR is set to %s", securityContextDir)
+		logrus.Infof("Running in Confidential ACI. Using security context directory: %s", securityContextDir)
 	}
 	return securityContextDir, nil
 }
