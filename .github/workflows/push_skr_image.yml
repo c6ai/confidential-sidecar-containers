@@ -71,7 +71,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.number }}
         run: |
-          curl -L \
+          curl --fail-with-body -L \
           -X POST \
           -H "Accept: application/vnd.github+json" \
           -H "Authorization: Bearer ${{ secrets.ACC_REPO_DISPATCH_TOKEN }}" \
